@@ -93,4 +93,4 @@ opens, the same dialog appears with **Retry**.
 
 ## Licence
 
-Not yet published; see the trainer repo.
+Private for now; a licence comes with the open-source release.
