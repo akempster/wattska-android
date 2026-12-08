@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Neutron BLE spike</string>
+    <string name="title_activity_main">Neutron BLE spike</string>
+    <string name="package_name">uk.neutron.blespike</string>
+    <string name="custom_url_scheme">uk.neutron.blespike</string>
+</resources>

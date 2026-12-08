@@ -1,0 +1,6 @@
+{
+  "appId": "uk.neutron.blespike",
+  "appName": "Neutron BLE spike",
+  "webDir": "dist",
+  "plugins": { "BluetoothLe": { "displayStrings": { "scanning": "Scanning…", "cancel": "Cancel", "availableDevices": "Devices", "noDeviceFound": "No device found" } } }
+}
