@@ -3,3 +3,14 @@ dist
 android/app/build
 android/.gradle
 *.apk
+local.properties
+*.keystore
+*.jks
+keystore.properties
+android/build
+android/app/release
+android/app/debug
+*.aab
+.env
+.env.*
+!.env.example
