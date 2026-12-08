@@ -49,9 +49,24 @@ async function open(label, request) {
   try {
     log(`mtu ${await BleClient.getMtu(dev.deviceId)}`);
   } catch {}
-  const svcs = await timed('services', BleClient.getServices(dev.deviceId));
-  log(`services: ${svcs.map((s) => s.uuid.replace(/^0000(....)-0000-1000-8000-00805f9b34fb$/, '0x$1')).join(', ')}`);
+  await services(dev.deviceId);
   return dev;
+}
+
+// Seen on Android 17: right after connecting (or reconnecting) the service list can come back empty.
+// Ask for a fresh discovery a few times before giving up.
+async function services(id) {
+  let svcs = await timed('services', BleClient.getServices(id));
+  for (let i = 1; !svcs.length && i <= 5; i++) {
+    log(`no services yet; rediscovering (try ${i})`);
+    await new Promise((r) => setTimeout(r, 500 * i));
+    try {
+      await timed('discover services', BleClient.discoverServices(id));
+    } catch {}
+    svcs = await BleClient.getServices(id);
+  }
+  log(`services: ${svcs.map((s) => s.uuid.replace(/^0000(....)-0000-1000-8000-00805f9b34fb$/, '0x$1')).join(', ') || 'none'}`);
+  return svcs;
 }
 
 const run = (fn) => () => fn().catch(() => {});
@@ -81,6 +96,7 @@ $('reclick').onclick = run(async () => {
   await timed('Click disconnect', BleClient.disconnect(clickId));
   await new Promise((r) => setTimeout(r, 2000));
   await timed('Click reconnect', BleClient.connect(clickId, () => log('Click: disconnected')));
+  await services(clickId);
   await clickSetup(clickId);
 });
 
@@ -92,4 +108,4 @@ $('clear').onclick = () => {
   lines.length = 0;
   $('log').textContent = '';
 };
-log(`spike ready, ${navigator.userAgent}`);
+log(`spike v2 ready, ${navigator.userAgent}`);
