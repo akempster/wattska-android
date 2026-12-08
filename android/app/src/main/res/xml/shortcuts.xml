@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="change_server"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_server_short"
+        android:shortcutLongLabel="@string/shortcut_server_long">
+        <intent
+            android:action="uk.neutron.trainer.CHANGE_SERVER"
+            android:targetPackage="uk.neutron.trainer"
+            android:targetClass="uk.neutron.trainer.MainActivity" />
+    </shortcut>
+</shortcuts>

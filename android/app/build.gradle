@@ -1,14 +1,27 @@
 apply plugin: 'com.android.application'
 
+import groovy.json.JsonSlurper
+
+// Version from the repo's package.json: 1.2.3 → versionCode 10203.
+def pkg = new JsonSlurper().parse(file('../../package.json'))
+def versionNameFromPackage = { -> pkg.version }
+def versionCodeFromPackage = { ->
+    def p = pkg.version.tokenize('.-')
+    p[0].toInteger() * 10000 + p[1].toInteger() * 100 + p[2].toInteger()
+}
+
+// Release signing: the keystore and its passwords stay outside the repo (see README).
+def keystorePath = System.getenv('NEUTRON_KEYSTORE')
+
 android {
-    namespace = "uk.neutron.blespike"
+    namespace = "uk.neutron.trainer"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "uk.neutron.blespike"
+        applicationId "uk.neutron.trainer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode versionCodeFromPackage()
+        versionName versionNameFromPackage()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +29,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('NEUTRON_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('NEUTRON_KEY_ALIAS') ?: 'neutron'
+                keyPassword System.getenv('NEUTRON_KEY_PASSWORD') ?: System.getenv('NEUTRON_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystorePath) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

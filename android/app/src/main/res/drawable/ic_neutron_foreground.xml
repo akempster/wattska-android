@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The PWA icon (apps/client/public/icon.svg in the trainer repo), 384 units of content scaled to 60 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.15625" android:scaleY="0.15625" android:translateX="14" android:translateY="8">
+        <path android:fillColor="#1f6feb" android:fillAlpha="0.55"
+            android:pathData="M64,360 L176,248 L248,304 L352,176 L448,264 L448,448 L64,448 Z" />
+        <path android:fillColor="#00000000" android:strokeColor="#58d6a7" android:strokeWidth="28"
+            android:strokeLineJoin="round" android:strokeLineCap="round"
+            android:pathData="M64,360 L176,248 L248,304 L352,176 L448,264" />
+        <path android:fillColor="#f0b429"
+            android:pathData="M318,176 a34,34 0 1,0 68,0 a34,34 0 1,0 -68,0" />
+    </group>
+</vector>

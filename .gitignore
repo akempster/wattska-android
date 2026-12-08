@@ -7,7 +7,7 @@ local.properties
 *.keystore
 *.jks
 keystore.properties
-android/build
+build
 android/app/release
 android/app/debug
 *.aab

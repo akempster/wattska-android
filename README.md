@@ -1,0 +1,96 @@
+# neutron Android app
+
+A thin Android app for [neutron](https://git.example.org/neutron/trainer). It opens the neutron server in a WebView
+and does Bluetooth through Android's own API instead of Chromium's Web Bluetooth.
+
+Why: since an Android 17 update (December 2026), Chrome and Brave on Android can't turn on the Tacx Neo's FE-C
+notifications, while native apps can. The web client detects the app and sends its Bluetooth calls through
+[`@capacitor-community/bluetooth-le`](https://github.com/capacitor-community/bluetooth-le); everything else is the
+normal web client served by the neutron server. Web updates ship by deploying the server; this APK only changes when
+native code or plugins change. The design is in `docs/native-android.md` in the trainer repo.
+
+## What's in it
+
+- Capacitor 8 with `@capacitor-community/bluetooth-le` 8.x.
+- `capacitor.config.ts`: the server URL (`server.url`). Only that host may load in the app and use the native bridge;
+  links to any other host open in the browser.
+- `android/app/src/main/java/uk/neutron/trainer/MainActivity.java`: applies a server URL saved in the app, offers
+  **Change server**, and shows a retry/change dialog when the server can't be reached.
+- `www/`: a placeholder page. The real content comes from the server.
+
+## Build
+
+Needs Node 24, JDK 21 and the Android SDK (platform 36, build-tools 35/36, platform-tools). The script looks for the
+SDK in `ANDROID_HOME` or `~/Android/Sdk` and writes `android/local.properties` (git-ignored).
+
+```bash
+npm install
+```
+
+```bash
+npm run apk
+```
+
+This runs `cap sync android` and Gradle, and writes `build/neutron-<version>-debug.apk`.
+
+### Choosing the server at build time
+
+The default server is `https://neutron.home.example.org`. To build for another one:
+
+```bash
+NEUTRON_SHELL_URL=https://neutron.example.org npm run apk
+```
+
+Only `https` is accepted: the client needs a secure page. The path is dropped; the app opens the server's root.
+
+### Release build (optional)
+
+A debug build is fine for sideloading. For a release build, keep a keystore outside the repo and pass it in through
+the environment:
+
+```bash
+keytool -genkeypair -v -keystore ~/keys/neutron.jks -alias neutron -keyalg RSA -keysize 4096 -validity 10000
+```
+
+```bash
+NEUTRON_KEYSTORE=~/keys/neutron.jks NEUTRON_KEYSTORE_PASSWORD=… npm run apk:release
+```
+
+`NEUTRON_KEY_ALIAS` (default `neutron`) and `NEUTRON_KEY_PASSWORD` (default: the keystore password) are optional.
+A release and a debug build are signed with different keys, so switching between them means uninstalling first.
+
+## Install
+
+With the phone connected over USB and USB debugging on:
+
+```bash
+adb install -r build/neutron-0.1.0-debug.apk
+```
+
+Or copy the APK to the phone and open it there (allow installing from that app when Android asks).
+
+On first use of Bluetooth the app asks for **Nearby devices**; allow it. The device picker only lists devices that are
+advertising, so give it a few seconds.
+
+## Changing the server in the app
+
+Long-press the Neutron icon and choose **Change server**, enter the address and tap **Save**. The app restarts on the
+new server. **Default** goes back to the address the APK was built with. If the server can't be reached when the app
+opens, the same dialog appears with **Retry**.
+
+## Debugging
+
+- `adb logcat | grep -i -E "capacitor|bluetooth"` shows the plugin's Bluetooth calls.
+- Debug builds allow `chrome://inspect` on the PC to see the web client's console.
+- Device traces from the app carry `shell: native` in their header.
+
+## Known quirks
+
+- Android 17 sometimes returns an empty service list straight after connecting. The web client's adapter
+  (`packages/devices/src/bluetooth.ts` in trainer) waits and rediscovers, up to 5 times.
+- Capacitor documents `server.url` as meant for live reload. It works for this sideloaded app; if it ever gets in the
+  way, the fallback is bundling the web client into the APK.
+
+## Licence
+
+Not yet published; see the trainer repo.
