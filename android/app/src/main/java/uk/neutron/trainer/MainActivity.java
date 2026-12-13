@@ -55,6 +55,7 @@ public class MainActivity extends BridgeActivity {
             Logger.error("neutron: could not apply the server URL", e);
         }
         config = new CapConfig(getAssets(), json);
+        registerPlugin(ThermalPlugin.class);
         super.onCreate(savedInstanceState);
 
         Bridge bridge = getBridge();

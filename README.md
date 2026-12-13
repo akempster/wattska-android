@@ -16,6 +16,8 @@ native code or plugins change. The design is in `docs/native-android.md` in the 
   links to any other host open in the browser.
 - `android/app/src/main/java/uk/neutron/trainer/MainActivity.java`: applies a server URL saved in the app, offers
   **Change server**, and shows a retry/change dialog when the server can't be reached.
+- `ThermalPlugin.java`: `Capacitor.Plugins.Thermal.status()` gives the phone's thermal status (0–6, or -1 below
+  Android 10) and, on Android 11+, its thermal headroom, so the client can log heat next to the 3D frame rate.
 - `www/`: a placeholder page. The real content comes from the server.
 
 ## Build
