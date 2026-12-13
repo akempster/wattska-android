@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Build the APK: cap sync (reads NEUTRON_SHELL_URL), then Gradle. Writes build/neutron-<version>[-debug].apk.
+// Build the APK: cap sync (reads NEUTRON_SHELL_URL), then Gradle. Writes build/neutron-<versionName>[-debug].apk;
+// the version comes from git (see android/app/build.gradle).
 //   npm run apk               debug build, signed with the local debug key
 //   npm run apk:release       release build, signed with NEUTRON_KEYSTORE (see README)
 import { execFileSync } from 'node:child_process';
@@ -10,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const release = process.argv.includes('--release');
-const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const run = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: process.env });
 
 if (release && !process.env.NEUTRON_KEYSTORE) {
@@ -35,9 +35,13 @@ const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
 run(gradlew, [release ? 'assembleRelease' : 'assembleDebug'], join(root, 'android'));
 
 const kind = release ? 'release' : 'debug';
-const built = join(root, 'android', 'app', 'build', 'outputs', 'apk', kind, `app-${kind}.apk`);
+const outputs = join(root, 'android', 'app', 'build', 'outputs', 'apk', kind);
+const built = join(outputs, `app-${kind}.apk`);
+// Gradle records the version it built with; '+' is awkward in file names, so it becomes '-'.
+const meta = JSON.parse(readFileSync(join(outputs, 'output-metadata.json'), 'utf8'));
+const { versionName, versionCode } = meta.elements[0];
 mkdirSync(join(root, 'build'), { recursive: true });
-const out = join(root, 'build', `neutron-${version}${release ? '' : '-debug'}.apk`);
+const out = join(root, 'build', `neutron-${versionName.replace(/\+/g, '-')}${release ? '' : '-debug'}.apk`);
 copyFileSync(built, out);
 const cfg = JSON.parse(readFileSync(join(root, 'android', 'app', 'src', 'main', 'assets', 'capacitor.config.json'), 'utf8'));
-console.log(`\nAPK: ${out}\nOpens ${cfg.server.url}`);
+console.log(`\nAPK: ${out}\nVersion ${versionName} (code ${versionCode}), opens ${cfg.server.url}`);

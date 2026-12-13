@@ -2,13 +2,31 @@ apply plugin: 'com.android.application'
 
 import groovy.json.JsonSlurper
 
-// Version from the repo's package.json: 1.2.3 → versionCode 10203.
+// Every build gets its own version, from git, so nobody has to bump anything:
+//   versionCode = 1000 + commit count. It always rises, which Android needs to install over an older build.
+//     (The offset keeps it above 100, the code the first builds had.)
+//   versionName = package.json major.minor + "." + commit count + "+" + short hash, "-dirty" with
+//     uncommitted changes: e.g. 0.1.12+3212aeb.
+// Without git (a source tarball, say) it falls back to package.json's version and versionCode 1000.
 def pkg = new JsonSlurper().parse(file('../../package.json'))
-def versionNameFromPackage = { -> pkg.version }
-def versionCodeFromPackage = { ->
-    def p = pkg.version.tokenize('.-')
-    p[0].toInteger() * 10000 + p[1].toInteger() * 100 + p[2].toInteger()
+def git = { List<String> args ->
+    try {
+        def p = (['git'] + args).execute(null, rootProject.projectDir)
+        def out = p.text.trim()
+        return p.waitFor() == 0 ? out : null
+    } catch (Exception ignored) {
+        return null
+    }
 }
+def commitCount = git(['rev-list', '--count', 'HEAD'])
+def shortHash = git(['rev-parse', '--short=7', 'HEAD'])
+def dirty = git(['status', '--porcelain'])
+def majorMinor = pkg.version.tokenize('.-').take(2).join('.')
+def appVersionCode = commitCount ? 1000 + commitCount.toInteger() : 1000
+def appVersionName = commitCount && shortHash
+    ? "${majorMinor}.${commitCount}+${shortHash}${dirty ? '-dirty' : ''}"
+    : "${pkg.version}+nogit"
+if (!commitCount) logger.warn("neutron: git not available; versionName ${appVersionName}, versionCode ${appVersionCode}")
 
 // Release signing: the keystore and its passwords stay outside the repo (see README).
 def keystorePath = System.getenv('NEUTRON_KEYSTORE')
@@ -20,8 +38,8 @@ android {
         applicationId "uk.neutron.trainer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode versionCodeFromPackage()
-        versionName versionNameFromPackage()
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

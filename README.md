@@ -33,7 +33,15 @@ npm install
 npm run apk
 ```
 
-This runs `cap sync android` and Gradle, and writes `build/neutron-<version>-debug.apk`.
+This runs `cap sync android` and Gradle, and writes `build/neutron-<versionName>-debug.apk`.
+
+Every build gets its own version from git, so nothing needs bumping by hand:
+
+- `versionName` is `package.json`'s major.minor, the commit count and the short hash, with `-dirty` for uncommitted
+  changes: `0.1.9+abc1234`. The APK file name uses `-` in place of `+`. Bump major.minor in `package.json` for a
+  bigger release.
+- `versionCode` is 1000 + the commit count, so it always rises and a new build installs over an older one.
+- Without git, the build uses `package.json`'s version with `+nogit` and versionCode 1000.
 
 ### Choosing the server at build time
 
@@ -66,7 +74,7 @@ A release and a debug build are signed with different keys, so switching between
 With the phone connected over USB and USB debugging on:
 
 ```bash
-adb install -r build/neutron-0.1.0-debug.apk
+adb install -r build/neutron-<versionName>-debug.apk
 ```
 
 Or copy the APK to the phone and open it there (allow installing from that app when Android asks).
