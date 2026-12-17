@@ -29,7 +29,6 @@ if (!existsSync(localProps)) {
   writeFileSync(localProps, `sdk.dir=${sdk}\n`);
 }
 
-console.log(`Server: ${process.env.NEUTRON_SHELL_URL ?? 'default from capacitor.config.ts'}`);
 run('npx', ['cap', 'sync', 'android']);
 const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
 run(gradlew, [release ? 'assembleRelease' : 'assembleDebug'], join(root, 'android'));
@@ -45,3 +44,5 @@ const out = join(root, 'build', `neutron-${versionName.replace(/\+/g, '-')}${rel
 copyFileSync(built, out);
 const cfg = JSON.parse(readFileSync(join(root, 'android', 'app', 'src', 'main', 'assets', 'capacitor.config.json'), 'utf8'));
 console.log(`\nAPK: ${out}\nVersion ${versionName} (code ${versionCode}), opens ${cfg.server.url}`);
+if (cfg.server.url.includes('.example.org'))
+  console.warn('Warning: that is the placeholder server. Set NEUTRON_SHELL_URL or create local.config.json (see README).');

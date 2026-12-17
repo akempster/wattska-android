@@ -14,3 +14,4 @@ android/app/debug
 .env
 .env.*
 !.env.example
+local.config.json

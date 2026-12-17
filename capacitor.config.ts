@@ -1,21 +1,34 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
- * The neutron server the app opens. Override at build time with NEUTRON_SHELL_URL, or in the
- * app (long-press the icon → Change server). Only this host gets the native bridge; links to
- * any other host open in the browser.
+ * The neutron server the app opens, chosen at build time:
+ *   1. NEUTRON_SHELL_URL, if set;
+ *   2. "serverUrl" in local.config.json (git-ignored; copy local.config.example.json);
+ *   3. the placeholder below, which you will want to change.
+ * It can also be changed in the app (long-press the icon → Change server). Only this host gets
+ * the native bridge; links to any other host open in the browser.
  */
-export const DEFAULT_URL = 'https://neutron.home.example.org';
+export const PLACEHOLDER_URL = 'https://neutron.home.example.org';
+
+function localServerUrl(): string | undefined {
+  const file = join(typeof __dirname === 'string' ? __dirname : process.cwd(), 'local.config.json');
+  if (!existsSync(file)) return undefined;
+  const value = (JSON.parse(readFileSync(file, 'utf8')) as { serverUrl?: unknown }).serverUrl;
+  if (value !== undefined && typeof value !== 'string') throw new Error('local.config.json: serverUrl must be a string');
+  return value || undefined;
+}
 
 function serverUrl(): URL {
-  const raw = (process.env.NEUTRON_SHELL_URL ?? DEFAULT_URL).trim();
+  const raw = (process.env.NEUTRON_SHELL_URL || localServerUrl() || PLACEHOLDER_URL).trim();
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    throw new Error(`NEUTRON_SHELL_URL is not a URL: ${raw}`);
+    throw new Error(`The server URL is not a URL: ${raw}`);
   }
-  if (url.protocol !== 'https:') throw new Error(`NEUTRON_SHELL_URL must be https (Bluetooth needs a secure page): ${raw}`);
+  if (url.protocol !== 'https:') throw new Error(`The server URL must be https (Bluetooth needs a secure page): ${raw}`);
   return url;
 }
 

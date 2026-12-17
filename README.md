@@ -1,6 +1,6 @@
 # neutron Android app
 
-A thin Android app for [neutron](https://git.example.org/neutron/trainer). It opens the neutron server in a WebView
+A thin Android app for neutron (the `neutron/trainer` repo). It opens the neutron server in a WebView
 and does Bluetooth through Android's own API instead of Chromium's Web Bluetooth.
 
 Why: since an Android 17 update (December 2026), Chrome and Brave on Android can't turn on the Tacx Neo's FE-C
@@ -12,7 +12,7 @@ native code or plugins change. The design is in `docs/native-android.md` in the 
 ## What's in it
 
 - Capacitor 8 with `@capacitor-community/bluetooth-le` 8.x.
-- `capacitor.config.ts`: the server URL (`server.url`). Only that host may load in the app and use the native bridge;
+- `capacitor.config.ts`: the server URL (`server.url`), from `NEUTRON_SHELL_URL` or `local.config.json`. Only that host may load in the app and use the native bridge;
   links to any other host open in the browser.
 - `android/app/src/main/java/uk/neutron/trainer/MainActivity.java`: applies a server URL saved in the app, offers
   **Change server**, and shows a retry/change dialog when the server can't be reached.
@@ -45,11 +45,23 @@ Every build gets its own version from git, so nothing needs bumping by hand:
 
 ### Choosing the server at build time
 
-The default server is `https://neutron.home.example.org`. To build for another one:
+The app opens one server, chosen when you build it. Set it once in `local.config.json` (git-ignored, so your address
+stays out of the repo):
+
+```bash
+cp local.config.example.json local.config.json
+```
+
+Then put your server in it: `{ "serverUrl": "https://neutron.example.org" }`. Every `npm run apk` uses it.
+
+For a one-off build, `NEUTRON_SHELL_URL` takes precedence over the file:
 
 ```bash
 NEUTRON_SHELL_URL=https://neutron.example.org npm run apk
 ```
+
+With neither, the app opens the placeholder `https://neutron.home.example.org` and the build prints a warning. You
+can still change the server in the app afterwards.
 
 Only `https` is accepted: the client needs a secure page. The path is dropped; the app opens the server's root.
 
