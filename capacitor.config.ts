@@ -3,14 +3,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The neutron server the app opens, chosen at build time:
- *   1. NEUTRON_SHELL_URL, if set;
+ * The Wattska server the app opens, chosen at build time:
+ *   1. WATTSKA_SHELL_URL (or the older NEUTRON_SHELL_URL), if set;
  *   2. "serverUrl" in local.config.json (git-ignored; copy local.config.example.json);
  *   3. the placeholder below, which you will want to change.
  * It can also be changed in the app (long-press the icon → Change server). Only this host gets
  * the native bridge; links to any other host open in the browser.
  */
-export const PLACEHOLDER_URL = 'https://neutron.home.example.org';
+export const PLACEHOLDER_URL = 'https://wattska.home.example.org';
 
 function localServerUrl(): string | undefined {
   const file = join(typeof __dirname === 'string' ? __dirname : process.cwd(), 'local.config.json');
@@ -21,7 +21,7 @@ function localServerUrl(): string | undefined {
 }
 
 function serverUrl(): URL {
-  const raw = (process.env.NEUTRON_SHELL_URL || localServerUrl() || PLACEHOLDER_URL).trim();
+  const raw = (process.env.WATTSKA_SHELL_URL || process.env.NEUTRON_SHELL_URL || localServerUrl() || PLACEHOLDER_URL).trim();
   let url: URL;
   try {
     url = new URL(raw);
@@ -35,8 +35,10 @@ function serverUrl(): URL {
 const url = serverUrl();
 
 const config: CapacitorConfig = {
+  // Kept from when the app was called Neutron: a new id would install as a second app, without the
+  // saved server or anything the web client has stored. Changing it is a decision for the Play Store (NEU-121).
   appId: 'uk.neutron.trainer',
-  appName: 'Neutron',
+  appName: 'Wattska',
   // Only a placeholder: the app loads the server, so web updates ship by deploying the server.
   webDir: 'www',
   backgroundColor: '#0d1117',

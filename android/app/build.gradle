@@ -26,12 +26,15 @@ def appVersionCode = commitCount ? 1000 + commitCount.toInteger() : 1000
 def appVersionName = commitCount && shortHash
     ? "${majorMinor}.${commitCount}+${shortHash}${dirty ? '-dirty' : ''}"
     : "${pkg.version}+nogit"
-if (!commitCount) logger.warn("neutron: git not available; versionName ${appVersionName}, versionCode ${appVersionCode}")
+if (!commitCount) logger.warn("wattska: git not available; versionName ${appVersionName}, versionCode ${appVersionCode}")
 
 // Release signing: the keystore and its passwords stay outside the repo (see README).
-def keystorePath = System.getenv('NEUTRON_KEYSTORE')
+// Settings are WATTSKA_*; the NEUTRON_* names from before the rename still work.
+def setting = { String name -> System.getenv("WATTSKA_${name}") ?: System.getenv("NEUTRON_${name}") }
+def keystorePath = setting('KEYSTORE')
 
 android {
+    // The id and namespace are kept from when the app was called Neutron, so it updates in place (NEU-121).
     namespace = "uk.neutron.trainer"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -51,9 +54,9 @@ android {
         if (keystorePath) {
             release {
                 storeFile file(keystorePath)
-                storePassword System.getenv('NEUTRON_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('NEUTRON_KEY_ALIAS') ?: 'neutron'
-                keyPassword System.getenv('NEUTRON_KEY_PASSWORD') ?: System.getenv('NEUTRON_KEYSTORE_PASSWORD')
+                storePassword setting('KEYSTORE_PASSWORD')
+                keyAlias setting('KEY_ALIAS') ?: 'neutron'
+                keyPassword setting('KEY_PASSWORD') ?: setting('KEYSTORE_PASSWORD')
             }
         }
     }

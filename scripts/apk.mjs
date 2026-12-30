@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Build the APK: cap sync (reads NEUTRON_SHELL_URL), then Gradle. Writes build/neutron-<versionName>[-debug].apk;
+// Build the APK: cap sync (reads WATTSKA_SHELL_URL), then Gradle. Writes build/wattska-<versionName>[-debug].apk;
 // the version comes from git (see android/app/build.gradle).
 //   npm run apk               debug build, signed with the local debug key
-//   npm run apk:release       release build, signed with NEUTRON_KEYSTORE (see README)
+//   npm run apk:release       release build, signed with WATTSKA_KEYSTORE (see README)
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -13,8 +13,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const release = process.argv.includes('--release');
 const run = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: process.env });
 
-if (release && !process.env.NEUTRON_KEYSTORE) {
-  console.error('apk:release needs NEUTRON_KEYSTORE and NEUTRON_KEYSTORE_PASSWORD (see README).');
+// Build settings are WATTSKA_*; the NEUTRON_* names from before the rename still work.
+const setting = (name) => process.env[`WATTSKA_${name}`] || process.env[`NEUTRON_${name}`];
+
+if (release && !setting('KEYSTORE')) {
+  console.error('apk:release needs WATTSKA_KEYSTORE and WATTSKA_KEYSTORE_PASSWORD (see README).');
   process.exit(1);
 }
 
@@ -40,9 +43,9 @@ const built = join(outputs, `app-${kind}.apk`);
 const meta = JSON.parse(readFileSync(join(outputs, 'output-metadata.json'), 'utf8'));
 const { versionName, versionCode } = meta.elements[0];
 mkdirSync(join(root, 'build'), { recursive: true });
-const out = join(root, 'build', `neutron-${versionName.replace(/\+/g, '-')}${release ? '' : '-debug'}.apk`);
+const out = join(root, 'build', `wattska-${versionName.replace(/\+/g, '-')}${release ? '' : '-debug'}.apk`);
 copyFileSync(built, out);
 const cfg = JSON.parse(readFileSync(join(root, 'android', 'app', 'src', 'main', 'assets', 'capacitor.config.json'), 'utf8'));
 console.log(`\nAPK: ${out}\nVersion ${versionName} (code ${versionCode}), opens ${cfg.server.url}`);
 if (cfg.server.url.includes('.example.org'))
-  console.warn('Warning: that is the placeholder server. Set NEUTRON_SHELL_URL or create local.config.json (see README).');
+  console.warn('Warning: that is the placeholder server. Set WATTSKA_SHELL_URL or create local.config.json (see README).');
