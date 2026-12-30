@@ -124,7 +124,7 @@ names. A new application id would install as a second app; whether to change it 
 
 ## Licence
 
-Copyright © 2026 the Wattska contributors. Free software under the
+Copyright © 2026 Alex Kempster and the Wattska contributors. Free software under the
 [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only), the same as Wattska itself, and without any
 warranty.
 
