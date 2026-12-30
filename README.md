@@ -115,4 +115,8 @@ opens, the same dialog appears with **Retry**.
 
 ## Licence
 
-Private for now; a licence comes with the open-source release.
+Copyright © 2026 the Neutron contributors. Free software under the
+[GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only), the same as Neutron itself, and without any
+warranty.
+
+It is built with Capacitor and its Bluetooth LE plugin (MIT) and AndroidX (Apache 2.0).
