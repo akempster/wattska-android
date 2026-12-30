@@ -25,13 +25,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Hosts the neutron web client from its server. The server URL comes from capacitor.config.ts
- * (build time, NEUTRON_SHELL_URL) unless the user saved another one in the app. Only the
+ * Hosts the Wattska web client from its server. The server URL comes from capacitor.config.ts
+ * (build time, WATTSKA_SHELL_URL) unless the user saved another one in the app. Only the
  * server's host may load in the WebView and use the native bridge.
  */
 public class MainActivity extends BridgeActivity {
 
     static final String ACTION_CHANGE_SERVER = "uk.neutron.trainer.CHANGE_SERVER";
+    // Kept from before the rename, so saved settings carry over.
     private static final String PREFS = "neutron-shell";
     private static final String KEY_URL = "serverUrl";
 
@@ -52,7 +53,7 @@ public class MainActivity extends BridgeActivity {
             // chrome://inspect for debug builds, as Capacitor does when it reads the config itself.
             json.put("webContentsDebuggingEnabled", (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         } catch (Exception e) {
-            Logger.error("neutron: could not apply the server URL", e);
+            Logger.error("wattska: could not apply the server URL", e);
         }
         config = new CapConfig(getAssets(), json);
         registerPlugin(ThermalPlugin.class);
@@ -91,7 +92,7 @@ public class MainActivity extends BridgeActivity {
             while ((line = r.readLine()) != null) sb.append(line).append('\n');
             return new JSONObject(sb.toString());
         } catch (Exception e) {
-            Logger.error("neutron: could not read capacitor.config.json", e);
+            Logger.error("wattska: could not read capacitor.config.json", e);
             return new JSONObject();
         }
     }
@@ -121,9 +122,9 @@ public class MainActivity extends BridgeActivity {
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(input);
 
-        String msg = (problem != null ? problem + "\n\n" : "") + "The neutron server to open (https only).";
+        String msg = (problem != null ? problem + "\n\n" : "") + "The Wattska server to open (https only).";
         AlertDialog.Builder b = new AlertDialog.Builder(this)
-            .setTitle("Neutron server")
+            .setTitle("Wattska server")
             .setMessage(msg)
             .setView(box)
             .setPositiveButton("Save", null)
@@ -138,7 +139,7 @@ public class MainActivity extends BridgeActivity {
                 .setOnClickListener((v) -> {
                     String url = normalise(input.getText().toString());
                     if (url == null) {
-                        input.setError("Needs an https address, like https://neutron.example.org");
+                        input.setError("Needs an https address, like https://wattska.example.org");
                         return;
                     }
                     dlg.dismiss();
