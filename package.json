@@ -2,6 +2,7 @@
   "name": "neutron-android",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "description": "Android shell for neutron: loads the neutron server in a WebView and does Bluetooth natively",
   "type": "module",
   "scripts": {
