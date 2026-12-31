@@ -2,7 +2,8 @@
 // Build the APK: cap sync (reads WATTSKA_SHELL_URL), then Gradle. Writes build/wattska-<versionName>[-debug].apk;
 // the version comes from git (see android/app/build.gradle).
 //   npm run apk               debug build, signed with the local debug key
-//   npm run apk:release       release build, signed with WATTSKA_KEYSTORE (see README)
+//   npm run apk:release       release build, signed with WATTSKA_KEYSTORE (see README). It's for sharing, so it
+//                             leaves out the server in local.config.json: the app asks for one instead.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -11,10 +12,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const release = process.argv.includes('--release');
-const run = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: process.env });
 
 // Build settings are WATTSKA_*; the NEUTRON_* names from before the rename still work.
 const setting = (name) => process.env[`WATTSKA_${name}`] || process.env[`NEUTRON_${name}`];
+const PLACEHOLDER_URL = 'https://wattska.home.example.org'; // as in capacitor.config.ts
+const env = release ? { ...process.env, WATTSKA_SHELL_URL: setting('SHELL_URL') || PLACEHOLDER_URL } : process.env;
+const run = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env });
 
 if (release && !setting('KEYSTORE')) {
   console.error('apk:release needs WATTSKA_KEYSTORE and WATTSKA_KEYSTORE_PASSWORD (see README).');
@@ -47,5 +50,5 @@ const out = join(root, 'build', `wattska-${versionName.replace(/\+/g, '-')}${rel
 copyFileSync(built, out);
 const cfg = JSON.parse(readFileSync(join(root, 'android', 'app', 'src', 'main', 'assets', 'capacitor.config.json'), 'utf8'));
 console.log(`\nAPK: ${out}\nVersion ${versionName} (code ${versionCode}), opens ${cfg.server.url}`);
-if (cfg.server.url.includes('.example.org'))
-  console.warn('Warning: that is the placeholder server. Set WATTSKA_SHELL_URL or create local.config.json (see README).');
+if (cfg.server.url.includes('.example.org')) console.log('No server is built in: the app asks for one when it is first opened.');
+else if (release) console.warn('Warning: this build has a server address in it. Think twice before sharing it.');

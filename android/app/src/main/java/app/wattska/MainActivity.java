@@ -1,4 +1,4 @@
-package uk.neutron.trainer;
+package app.wattska;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -31,9 +31,8 @@ import org.json.JSONObject;
  */
 public class MainActivity extends BridgeActivity {
 
-    static final String ACTION_CHANGE_SERVER = "uk.neutron.trainer.CHANGE_SERVER";
-    // Kept from before the rename, so saved settings carry over.
-    private static final String PREFS = "neutron-shell";
+    static final String ACTION_CHANGE_SERVER = "app.wattska.CHANGE_SERVER";
+    private static final String PREFS = "wattska-shell";
     private static final String KEY_URL = "serverUrl";
 
     private String buildUrl;
@@ -108,6 +107,12 @@ public class MainActivity extends BridgeActivity {
         return "https://" + u.getEncodedAuthority().toLowerCase();
     }
 
+    /** No server chosen yet: the app was built without one, so it still has the placeholder from capacitor.config.ts. */
+    private boolean noServerYet() {
+        String host = serverUrl == null ? null : Uri.parse(serverUrl).getHost();
+        return host == null || host.endsWith(".example.org");
+    }
+
     /** Ask for the server URL, then save it and reload. `problem` says why it is shown when the user didn't ask. */
     void showServerDialog(String problem) {
         if (isFinishing() || isDestroyed()) return;
@@ -115,23 +120,29 @@ public class MainActivity extends BridgeActivity {
         EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setSingleLine(true);
-        input.setText(serverUrl);
+        boolean first = noServerYet();
+        input.setHint("https://");
+        if (!first) input.setText(serverUrl);
         input.setSelectAllOnFocus(true);
         FrameLayout box = new FrameLayout(this);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(input);
 
-        String msg = (problem != null ? problem + "\n\n" : "") + "The Wattska server to open (https only).";
+        String msg = first
+            ? "This app opens your own Wattska server. What's its address? It has to start with https.\n\nNo server yet? See github.com/akempster/wattska"
+            : (problem != null ? problem + "\n\n" : "") + "The Wattska server to open (https only).";
         AlertDialog.Builder b = new AlertDialog.Builder(this)
             .setTitle("Wattska server")
             .setMessage(msg)
             .setView(box)
             .setPositiveButton("Save", null)
-            .setNegativeButton(problem != null ? "Retry" : "Cancel", (d, w) -> {
-                if (problem != null) reload();
+            .setCancelable(!first)
+            .setNegativeButton(first ? "Close" : problem != null ? "Retry" : "Cancel", (d, w) -> {
+                if (first) finish();
+                else if (problem != null) reload();
             });
-        if (buildUrl != null && !buildUrl.equals(serverUrl)) b.setNeutralButton("Default", (d, w) -> save(buildUrl));
+        if (buildUrl != null && !buildUrl.equals(serverUrl) && !buildUrl.endsWith(".example.org")) b.setNeutralButton("Default", (d, w) -> save(buildUrl));
         AlertDialog dlg = b.create();
         dlg.setOnShowListener((d) ->
             dlg

@@ -7,8 +7,8 @@
         android:shortcutShortLabel="@string/shortcut_server_short"
         android:shortcutLongLabel="@string/shortcut_server_long">
         <intent
-            android:action="uk.neutron.trainer.CHANGE_SERVER"
-            android:targetPackage="uk.neutron.trainer"
-            android:targetClass="uk.neutron.trainer.MainActivity" />
+            android:action="app.wattska.CHANGE_SERVER"
+            android:targetPackage="app.wattska"
+            android:targetClass="app.wattska.MainActivity" />
     </shortcut>
 </shortcuts>
