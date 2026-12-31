@@ -5,8 +5,8 @@ import { join } from 'node:path';
 /**
  * The Wattska server the app opens, chosen at build time:
  *   1. WATTSKA_SHELL_URL (or the older NEUTRON_SHELL_URL), if set;
- *   2. "serverUrl" in local.config.json (git-ignored; copy local.config.example.json);
- *   3. the placeholder below, which you will want to change.
+ *   2. "serverUrl" in local.config.json (git-ignored; copy local.config.example.json), except in a release build;
+ *   3. the placeholder below: the app then asks for the address when it's first opened.
  * It can also be changed in the app (long-press the icon → Change server). Only this host gets
  * the native bridge; links to any other host open in the browser.
  */
@@ -35,9 +35,8 @@ function serverUrl(): URL {
 const url = serverUrl();
 
 const config: CapacitorConfig = {
-  // Kept from when the app was called Neutron: a new id would install as a second app, without the
-  // saved server or anything the web client has stored. Changing it is a decision for the Play Store (NEU-121).
-  appId: 'uk.neutron.trainer',
+  // Never change it: a new id installs as a second app, without the first one's server, devices or unsent rides.
+  appId: 'app.wattska',
   appName: 'Wattska',
   // Only a placeholder: the app loads the server, so web updates ship by deploying the server.
   webDir: 'www',

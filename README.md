@@ -1,24 +1,39 @@
 # Wattska Android app
 
-A thin Android app for Wattska (the `neutron/trainer` repo). It opens the Wattska server in a WebView
-and does Bluetooth through Android's own API instead of Chromium's Web Bluetooth.
+A thin Android app for [Wattska](https://github.com/akempster/wattska), the indoor cycling app you run on your own
+server. It opens that server in a WebView and does Bluetooth through Android's own API instead of Chromium's Web Bluetooth.
 
 Why: since an Android 17 update (December 2026), Chrome and Brave on Android can't turn on the Tacx Neo's FE-C
 notifications, while native apps can. The web client detects the app and sends its Bluetooth calls through
 [`@capacitor-community/bluetooth-le`](https://github.com/capacitor-community/bluetooth-le); everything else is the
 normal web client served by the Wattska server. Web updates ship by deploying the server; this APK only changes when
-native code or plugins change. The design is in `docs/native-android.md` in the trainer repo.
+native code or plugins change. The design is in
+[docs/native-android.md](https://github.com/akempster/wattska/blob/main/docs/native-android.md).
+
+**You need a Wattska server first**, reachable over https: see
+[how to set one up](https://github.com/akempster/wattska#readme). Other phones may do fine with Chrome alone; the app is
+only needed where Chrome's Bluetooth lets you down.
+
+## Get the app
+
+1. On the phone, download the APK from the [latest release](https://github.com/akempster/wattska-android/releases/latest).
+2. Open it. Android asks you to allow installing from that app, as it isn't from the Play Store.
+3. If your server makes its own certificate, [install that on the phone](https://github.com/akempster/wattska/blob/main/docs/deploy.md#https) first.
+4. Open Wattska and enter your server's address, such as `https://wattska.home.example.org`.
+5. The first time you pair something, allow **Nearby devices**.
+
+It works on Android 7 and later. To update, install the newer APK over the old one: your server and devices are kept.
 
 ## What's in it
 
 - Capacitor 8 with `@capacitor-community/bluetooth-le` 8.x.
 - `capacitor.config.ts`: the server URL (`server.url`), from `WATTSKA_SHELL_URL` or `local.config.json`. Only that host may load in the app and use the native bridge;
   links to any other host open in the browser.
-- `android/app/src/main/java/uk/neutron/trainer/MainActivity.java`: applies a server URL saved in the app, offers
-  **Change server**, and shows a retry/change dialog when the server can't be reached.
+- `android/app/src/main/java/app/wattska/MainActivity.java`: asks for the server when none is built in, applies the one
+  saved in the app, offers **Change server**, and shows a retry/change dialog when the server can't be reached.
 - `ThermalPlugin.java`: `Capacitor.Plugins.Thermal.status()` gives the phone's thermal status (0–6, or -1 below
   Android 10) and, on Android 11+, its thermal headroom, so the client can log heat next to the 3D frame rate.
-- `www/`: a placeholder page. The real content comes from the server.
+- `www/`: a placeholder page (the real content comes from the server), and the licences of the libraries in the app.
 
 ## Build
 
@@ -38,14 +53,14 @@ This runs `cap sync android` and Gradle, and writes `build/wattska-<versionName>
 Every build gets its own version from git, so nothing needs bumping by hand:
 
 - `versionName` is `package.json`'s major.minor, the commit count and the short hash, with `-dirty` for uncommitted
-  changes: `0.1.9+abc1234`. The APK file name uses `-` in place of `+`. Bump major.minor in `package.json` for a
+  changes: `0.2.17+abc1234`. The APK file name uses `-` in place of `+`. Bump major.minor in `package.json` for a
   bigger release.
 - `versionCode` is 1000 + the commit count, so it always rises and a new build installs over an older one.
 - Without git, the build uses `package.json`'s version with `+nogit` and versionCode 1000.
 
-### Choosing the server at build time
+### Building your server in (optional)
 
-The app opens one server, chosen when you build it. Set it once in `local.config.json` (git-ignored, so your address
+For your own debug builds you can put your server's address in, so the app doesn't ask. Set it once in `local.config.json` (git-ignored, so your address
 stays out of the repo):
 
 ```bash
@@ -60,29 +75,37 @@ For a one-off build, `WATTSKA_SHELL_URL` takes precedence over the file:
 WATTSKA_SHELL_URL=https://wattska.example.org npm run apk
 ```
 
-With neither, the app opens the placeholder `https://wattska.home.example.org` and the build prints a warning. You
-can still change the server in the app afterwards.
+With neither, the app asks for the address when it's first opened. You can change it in the app at any time.
 
 Only `https` is accepted: the client needs a secure page. The path is dropped; the app opens the server's root.
 
-### Release build (optional)
+### Release build
 
-A debug build is fine for sideloading. For a release build, keep a keystore outside the repo and pass it in through
-the environment:
+A debug build is fine for yourself. A release build is for sharing: it's signed with your own key, and it leaves out the
+server in `local.config.json`, so it doesn't give your address away.
+
+Make the key once, outside the repo. It asks for a password:
 
 ```bash
-keytool -genkeypair -v -keystore ~/keys/wattska.jks -alias neutron -keyalg RSA -keysize 4096 -validity 10000
+mkdir -p ~/keys && keytool -genkeypair -keystore ~/keys/wattska.jks -alias wattska -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Wattska"
+```
+
+**Back up the key and its password.** Without them nobody can install an update over the version they have.
+
+Then, in one terminal, type the password (it isn't shown or kept) and build:
+
+```bash
+read -rsp "Key password: " WATTSKA_KEYSTORE_PASSWORD && export WATTSKA_KEYSTORE_PASSWORD
 ```
 
 ```bash
-WATTSKA_KEYSTORE=~/keys/wattska.jks WATTSKA_KEYSTORE_PASSWORD=… npm run apk:release
+WATTSKA_KEYSTORE=~/keys/wattska.jks npm run apk:release
 ```
 
-`WATTSKA_KEY_ALIAS` (default `neutron`) and `WATTSKA_KEY_PASSWORD` (default: the keystore password) are optional.
-The `NEUTRON_*` names from before the rename still work; a `WATTSKA_*` setting wins when both are set.
+`WATTSKA_KEY_ALIAS` (default `wattska`) and `WATTSKA_KEY_PASSWORD` (default: the keystore password) are optional.
 A release and a debug build are signed with different keys, so switching between them means uninstalling first.
 
-## Install
+## Install a build
 
 With the phone connected over USB and USB debugging on:
 
@@ -107,18 +130,16 @@ opens, the same dialog appears with **Retry**.
 - Debug builds allow `chrome://inspect` on the PC to see the web client's console.
 - Device traces from the app carry `shell: native` in their header.
 
-## Names kept from Neutron
+## The app's id
 
-Wattska was called Neutron. A few names stay as they were, so the app updates in place and keeps its saved server and
-anything the web client has stored: the application id, namespace and Java package `uk.neutron.trainer`, the
-`neutron-shell` preferences, the **Change server** shortcut's action, the default key alias `neutron`, and the repo
-names. A new application id would install as a second app; whether to change it is settled before the Play Store
-(NEU-121).
+It's `app.wattska`, and must never change: Android would take a new id for a different app, without the first one's
+server, devices or rides not yet sent. Builds before 0.2 were called `uk.neutron.trainer` and stay installed beside it
+until you remove them. The build also still understands `NEUTRON_*` settings, from when Wattska was called Neutron.
 
 ## Known quirks
 
 - Android 17 sometimes returns an empty service list straight after connecting. The web client's adapter
-  (`packages/devices/src/bluetooth.ts` in trainer) waits and rediscovers, up to 5 times.
+  (`packages/devices/src/bluetooth.ts` in the main repository) waits and rediscovers, up to 5 times.
 - Capacitor documents `server.url` as meant for live reload. It works for this sideloaded app; if it ever gets in the
   way, the fallback is bundling the web client into the APK.
 
@@ -128,4 +149,5 @@ Copyright © 2026 Alex Kempster and the Wattska contributors. Free software unde
 [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0-only), the same as Wattska itself, and without any
 warranty.
 
-It is built with Capacitor and its Bluetooth LE plugin (MIT) and AndroidX (Apache 2.0).
+The libraries in the app, and their licences, are listed in [www/licences.txt](www/licences.txt). Want to help? See
+[CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? See [SECURITY.md](SECURITY.md).
